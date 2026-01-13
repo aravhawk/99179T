@@ -101,9 +101,9 @@ rc_auto_loop_thread_controller_1 = Thread(rc_auto_loop_function_controller_1)
 # ------------------------------------------
 # 
 # 	Project:      99719T V5 Robot
-#	Author:       Arav Jain
+#	Authors:       Arav Jain & Aarav Chourasia
 #	Created:      10/28/2025
-#	Description:  The top team's robot code!
+#	Description:  Robot code of team Vector!
 # 
 # ------------------------------------------
 
@@ -173,7 +173,7 @@ def cube_color():
 pass
 #endregion Inertial turning & PID
 
-#region User control code (TBC)
+#region User control code
 def user_control():
     # Tank drive: left stick Y (Axis3), right stick Y (Axis2)
     left_power = controller_1.axis3.position()
