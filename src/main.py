@@ -7,22 +7,20 @@ import math
 brain=Brain()
 
 # Robot configuration code
-left_motor_a = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
-left_motor_b = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
-left_drive_smart = MotorGroup(left_motor_a, left_motor_b)
-right_motor_a = Motor(Ports.PORT8, GearSetting.RATIO_18_1, True)
-right_motor_b = Motor(Ports.PORT9, GearSetting.RATIO_18_1, True)
-right_drive_smart = MotorGroup(right_motor_a, right_motor_b)
-drivetrain_inertial = Inertial(Ports.PORT10)
-drivetrain = SmartDrive(left_drive_smart, right_drive_smart, drivetrain_inertial, 319.19, 320, 40, MM, 0.5)
-intake = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
-arm = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
-launcher = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
+LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
+LeftBack = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
+RightFront = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
+RightMiddle = Motor(Ports.PORT5, GearSetting.RATIO_18_1, False)
+RightBack = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
+inertial_7 = Inertial(Ports.PORT7)
 # vex-vision-config:begin
-vision_4__BLUECUBE = Signature(1, -4395, -3623, -4009,6963, 7791, 7377,1.6, 0)
-vision_4__REDCUBE = Signature(2, 9021, 10837, 9929,-1605, -861, -1233,5, 0)
-vision_4 = Vision(Ports.PORT4, 50, vision_4__BLUECUBE, vision_4__REDCUBE)
+vision_8 = Vision(Ports.PORT8, 50)
 # vex-vision-config:end
+intake = Motor(Ports.PORT9, GearSetting.RATIO_18_1, False)
+arm = Motor(Ports.PORT10, GearSetting.RATIO_18_1, False)
+piston_blocker = DigitalOut(brain.three_wire_port.a)
+piston_pusher = DigitalOut(brain.three_wire_port.b)
 controller_1 = Controller(PRIMARY)
 
 
@@ -39,25 +37,6 @@ def initializeRandomSeed():
 # Set random seed 
 initializeRandomSeed()
 
-vexcode_initial_drivetrain_calibration_completed = False
-def calibrate_drivetrain():
-    # Calibrate the Drivetrain Inertial
-    global vexcode_initial_drivetrain_calibration_completed
-    sleep(200, MSEC)
-    brain.screen.print("Calibrating")
-    brain.screen.next_row()
-    brain.screen.print("Inertial")
-    drivetrain_inertial.calibrate()
-    while drivetrain_inertial.is_calibrating():
-        sleep(25, MSEC)
-    vexcode_initial_drivetrain_calibration_completed = True
-    brain.screen.clear_screen()
-    brain.screen.set_cursor(1, 1)
-
-
-# Calibrate the Drivetrain
-calibrate_drivetrain()
-
 
 def play_vexcode_sound(sound_name):
     # Helper to make playing sounds from the V5 in VEXcode easier and
@@ -69,6 +48,53 @@ def play_vexcode_sound(sound_name):
 wait(200, MSEC)
 # clear the console to make sure we don't have the REPL in the console
 print("\033[2J")
+
+
+
+# define variables used for controlling motors based on controller inputs
+controller_1_left_shoulder_control_motors_stopped = True
+controller_1_right_shoulder_control_motors_stopped = True
+
+# define a task that will handle monitoring inputs from controller_1
+def rc_auto_loop_function_controller_1():
+    global controller_1_left_shoulder_control_motors_stopped, controller_1_right_shoulder_control_motors_stopped, remote_control_code_enabled
+    # process the controller input every 20 milliseconds
+    # update the motors based on the input values
+    while True:
+        if remote_control_code_enabled:
+            # check the buttonL1/buttonL2 status
+            # to control arm
+            if controller_1.buttonL1.pressing():
+                arm.spin(FORWARD)
+                controller_1_left_shoulder_control_motors_stopped = False
+            elif controller_1.buttonL2.pressing():
+                arm.spin(REVERSE)
+                controller_1_left_shoulder_control_motors_stopped = False
+            elif not controller_1_left_shoulder_control_motors_stopped:
+                arm.stop()
+                # set the toggle so that we don't constantly tell the motor to stop when
+                # the buttons are released
+                controller_1_left_shoulder_control_motors_stopped = True
+            # check the buttonR1/buttonR2 status
+            # to control intake
+            if controller_1.buttonR1.pressing():
+                intake.spin(FORWARD)
+                controller_1_right_shoulder_control_motors_stopped = False
+            elif controller_1.buttonR2.pressing():
+                intake.spin(REVERSE)
+                controller_1_right_shoulder_control_motors_stopped = False
+            elif not controller_1_right_shoulder_control_motors_stopped:
+                intake.stop()
+                # set the toggle so that we don't constantly tell the motor to stop when
+                # the buttons are released
+                controller_1_right_shoulder_control_motors_stopped = True
+        # wait before repeating the process
+        wait(20, MSEC)
+
+# define variable for remote controller enable/disable
+remote_control_code_enabled = True
+
+rc_auto_loop_thread_controller_1 = Thread(rc_auto_loop_function_controller_1)
 
 #endregion VEXcode Generated Robot Configuration
 
@@ -86,27 +112,11 @@ from vex import *
 
 # Begin project code
 
-#region Standard motor config
-leftFront = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
-leftBack = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
-left_drive_smart = MotorGroup(leftFront, leftBack)
-rightFront = Motor(Ports.PORT8, GearSetting.RATIO_18_1, True)
-rightBack = Motor(Ports.PORT9, GearSetting.RATIO_18_1, True)
-right_drive_smart = MotorGroup(rightFront, rightBack)
-drivetrain_inertial = Inertial(Ports.PORT10)
-drivetrain = SmartDrive(left_drive_smart, right_drive_smart, drivetrain_inertial, 319.19, 320, 40, MM, 0.5)
-intake = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
-arm = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
-launcher = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
-#endregion Standard motor config
-
-#region Motor groups for quick access
-AllMotors = MotorGroup(rightFront, rightBack, leftFront, leftBack)
-FrontMotors = MotorGroup(rightFront, leftFront)
-BackMotors = MotorGroup(rightBack, leftBack)
-RightMotors = MotorGroup(rightFront, rightBack)
-LeftMotors = MotorGroup(leftFront, leftBack)
-#endregion Motor groups for easy control / quick access
+#region Motor groups for easy control
+LeftMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack)
+RightMotors = MotorGroup(RightFront, RightMiddle, RightBack)
+AllMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack, RightFront, RightMiddle, RightBack)
+#endregion Motor groups for easy control
 
 #region Color detection functions - looped in autonomous
 def has_blue():
@@ -145,15 +155,6 @@ def cube_color():
     else:
         return None
 #endregion Color detection functions
-
-#region Button mapping
-controller_1.buttonL1.pressed(arm.spin_for(FORWARD, 100, DEGREES))
-controller_1.buttonL2.pressed(arm.spin_for(REVERSE, 100, DEGREES))
-controller_1.buttonR1.pressed(intake.spin_for(FORWARD, 100, DEGREES))
-controller_1.buttonR2.pressed(intake.spin_for(REVERSE, 100, DEGREES))
-controller_1.buttonX.pressed(launcher.spin_for(FORWARD, 100, DEGREES))
-controller_1.buttonA.pressed(launcher.spin_for(REVERSE, 100, DEGREES))
-#endregion Button mapping
 
 #region Joystick mapping (TBC)
 pass
