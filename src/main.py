@@ -9,18 +9,18 @@ brain=Brain()
 # Robot configuration code
 LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
 LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
-LeftBack = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
-RightFront = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
-RightMiddle = Motor(Ports.PORT5, GearSetting.RATIO_18_1, False)
-RightBack = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
-inertial_7 = Inertial(Ports.PORT7)
+LeftBack = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
+RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
+RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, False)
+RightBack = Motor(Ports.PORT18, GearSetting.RATIO_18_1, False)
+inertial_21 = Inertial(Ports.PORT21)
 # vex-vision-config:begin
 vision_8 = Vision(Ports.PORT8, 50)
 # vex-vision-config:end
-intake = Motor(Ports.PORT9, GearSetting.RATIO_18_1, False)
-arm = Motor(Ports.PORT10, GearSetting.RATIO_18_1, False)
-piston_blocker = DigitalOut(brain.three_wire_port.a)
-piston_pusher = DigitalOut(brain.three_wire_port.b)
+intake = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
+arm = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
+piston_blocker = DigitalOut(brain.three_wire_port.e)
+piston_pusher = DigitalOut(brain.three_wire_port.h)
 controller_1 = Controller(PRIMARY)
 
 
@@ -118,6 +118,19 @@ RightMotors = MotorGroup(RightFront, RightMiddle, RightBack)
 AllMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack, RightFront, RightMiddle, RightBack)
 #endregion Motor groups for easy control
 
+#region Robot component initialization
+LeftMotors.set_stopping(BRAKE)
+RightMotors.set_stopping(BRAKE)
+LeftMotors.set_max_torque(100, PERCENT)
+RightMotors.set_max_torque(100, PERCENT)
+LeftMotors.set_velocity(100, PERCENT)
+RightMotors.set_velocity(100, PERCENT)
+
+# Initialize pistons retracted
+piston_blocker.set(False)
+piston_pusher.set(False)
+#endregion Robot component initialization
+
 #region Color detection functions - looped in autonomous
 def has_blue():
     global cube_color
@@ -156,17 +169,31 @@ def cube_color():
         return None
 #endregion Color detection functions
 
-#region Joystick mapping (TBC)
-pass
-#endregion Joystick mapping
-
 #region Inertial turning & PID (TBC)
 pass
 #endregion Inertial turning & PID
 
 #region User control code (TBC)
 def user_control():
-    pass
+    # Tank drive: left stick Y (Axis3), right stick Y (Axis2)
+    left_power = controller_1.axis3.position()
+    right_power = controller_1.axis2.position()
+    
+    LeftMotors.spin(FORWARD, left_power, PERCENT)
+    RightMotors.spin(FORWARD, right_power, PERCENT)
+
+    # Pistons: Up/X extend (true), Down/Y retract (false)
+    if controller_1.buttonUp.pressing():
+        piston_blocker.set(True)
+
+    if controller_1.buttonX.pressing():
+        piston_pusher.set(True)
+
+    if controller_1.buttonDown.pressing():
+        piston_blocker.set(False)
+    
+    if controller_1.buttonY.pressing():
+        piston_pusher.set(False)
 #endregion User control code
 
 #region Autonomous code (TBC)
