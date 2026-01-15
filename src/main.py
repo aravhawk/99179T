@@ -17,10 +17,10 @@ inertial_21 = Inertial(Ports.PORT21)
 # vex-vision-config:begin
 vision_8 = Vision(Ports.PORT8, 50)
 # vex-vision-config:end
-intake = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
-arm = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
-piston_blocker = DigitalOut(brain.three_wire_port.e)
-piston_pusher = DigitalOut(brain.three_wire_port.h)
+intake = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
+launcher = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
+piston_wall = DigitalOut(brain.three_wire_port.e)
+piston_loader = DigitalOut(brain.three_wire_port.h)
 controller_1 = Controller(PRIMARY)
 
 
@@ -65,26 +65,26 @@ def rc_auto_loop_function_controller_1():
             # check the buttonL1/buttonL2 status
             # to control arm
             if controller_1.buttonL1.pressing():
-                arm.spin(FORWARD)
+                intake.spin(FORWARD)
                 controller_1_left_shoulder_control_motors_stopped = False
             elif controller_1.buttonL2.pressing():
-                arm.spin(REVERSE)
+                intake.spin(REVERSE)
                 controller_1_left_shoulder_control_motors_stopped = False
             elif not controller_1_left_shoulder_control_motors_stopped:
-                arm.stop()
+                intake.stop()
                 # set the toggle so that we don't constantly tell the motor to stop when
                 # the buttons are released
                 controller_1_left_shoulder_control_motors_stopped = True
             # check the buttonR1/buttonR2 status
             # to control intake
             if controller_1.buttonR1.pressing():
-                intake.spin(FORWARD)
+                launcher.spin(FORWARD)
                 controller_1_right_shoulder_control_motors_stopped = False
             elif controller_1.buttonR2.pressing():
-                intake.spin(REVERSE)
+                launcher.spin(REVERSE)
                 controller_1_right_shoulder_control_motors_stopped = False
             elif not controller_1_right_shoulder_control_motors_stopped:
-                intake.stop()
+                launcher.stop()
                 # set the toggle so that we don't constantly tell the motor to stop when
                 # the buttons are released
                 controller_1_right_shoulder_control_motors_stopped = True
@@ -170,30 +170,34 @@ def cube_color():
 #endregion Color detection functions
 
 #region Inertial turning & PID (TBC)
-pass
+def inertial_turn(target_heading):
+    pass
 #endregion Inertial turning & PID
 
 #region User control code
 def user_control():
-    # Tank drive: left stick Y (Axis3), right stick Y (Axis2)
-    left_power = controller_1.axis3.position()
-    right_power = controller_1.axis2.position()
-    
-    LeftMotors.spin(FORWARD, left_power, PERCENT)
-    RightMotors.spin(FORWARD, right_power, PERCENT)
+    while True:
+        # Tank drive: left stick Y (Axis3), right stick Y (Axis2)
+        left_power = controller_1.axis3.position()
+        right_power = controller_1.axis2.position()
+        
+        LeftMotors.spin(FORWARD, left_power, PERCENT)
+        RightMotors.spin(FORWARD, right_power, PERCENT)
 
-    # Pistons: Up/X extend (true), Down/Y retract (false)
-    if controller_1.buttonUp.pressing():
-        piston_blocker.set(True)
+        # Pistons: Up/X extend (true), Down/Y retract (false)
+        if controller_1.buttonUp.pressing():
+            piston_wall.set(True)
 
-    if controller_1.buttonX.pressing():
-        piston_pusher.set(True)
+        if controller_1.buttonX.pressing():
+            piston_loader.set(True)
 
-    if controller_1.buttonDown.pressing():
-        piston_blocker.set(False)
-    
-    if controller_1.buttonY.pressing():
-        piston_pusher.set(False)
+        if controller_1.buttonDown.pressing():
+            piston_wall.set(False)
+        
+        if controller_1.buttonY.pressing():
+            piston_loader.set(False)
+
+        wait(20, MSEC)
 #endregion User control code
 
 #region Autonomous code (TBC)
