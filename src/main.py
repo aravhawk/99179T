@@ -112,6 +112,9 @@ from vex import *
 
 # Begin project code
 
+# Set to False to disable debug output on brain screen during competition
+DEBUG_MODE = True
+
 #region Motor groups for easy control
 LeftMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack)
 RightMotors = MotorGroup(RightFront, RightMiddle, RightBack)
@@ -131,7 +134,7 @@ piston_blocker.set(False)
 piston_pusher.set(False)
 #endregion Robot component initialization
 
-#region Color detection functions - looped in autonomous
+#region Color detection functions
 def has_blue():
     global cube_color
     brain.screen.clear_row(1)
@@ -169,9 +172,95 @@ def cube_color():
         return None
 #endregion Color detection functions
 
-#region Inertial turning & PID (TBC)
-def inertial_turn(target_heading):
-    pass
+#region Pre-autonomous setup
+def pre_auton():
+    """Call this before autonomous to calibrate sensors."""
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Calibrating inertial...")
+    
+    inertial_21.calibrate()
+    while inertial_21.is_calibrating():
+        wait(50, MSEC)
+    
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Calibration complete!")
+    wait(500, MSEC)
+#endregion Pre-autonomous setup
+
+#region Inertial turning & PID
+def inertial_turn(target_heading, timeout_ms=3000):
+    # PID constants (tune these!)
+    Kp = 0.51
+    Ki = 0.00039
+    Kd = 0.3
+    
+    tolerance = 2
+    settling_tolerance = 5
+    settling_time = 500
+    
+    integral = 0
+    previous_error = 0
+    settled_start = brain.timer.time(MSEC)
+    start_time = brain.timer.time(MSEC)
+    
+    while True:
+        if brain.timer.time(MSEC) - start_time > timeout_ms:
+            if DEBUG_MODE:
+                brain.screen.clear_screen()
+                brain.screen.set_cursor(1, 1)
+                brain.screen.print("Turn timed out!")
+            break
+        
+        actual_heading = inertial_21.heading(DEGREES)
+        error = target_heading - actual_heading
+        
+        # Normalize to -180 to 180
+        if error > 180:
+            error -= 360
+        elif error < -180:
+            error += 360
+        
+        if abs(error) <= tolerance:
+            break
+        
+        # PID calculation
+        p_term = Kp * error
+        
+        integral += error
+        integral = max(min(integral, 100), -100)
+        i_term = Ki * integral
+        
+        derivative = error - previous_error
+        d_term = Kd * derivative
+        
+        motor_speed = p_term + i_term + d_term
+        
+        LeftMotors.spin(FORWARD, motor_speed, PERCENT)
+        RightMotors.spin(FORWARD, -motor_speed, PERCENT)
+        
+        if DEBUG_MODE:
+            brain.screen.clear_screen()
+            brain.screen.set_cursor(1, 1)
+            brain.screen.print("Error: %.2f" % error)
+            brain.screen.set_cursor(2, 1)
+            brain.screen.print("Heading: %.2f" % actual_heading)
+            brain.screen.set_cursor(3, 1)
+            brain.screen.print("Motor Speed: %.2f" % motor_speed)
+        
+        # Settling check
+        if abs(error) <= settling_tolerance:
+            if brain.timer.time(MSEC) - settled_start >= settling_time:
+                break
+        else:
+            settled_start = brain.timer.time(MSEC)
+        
+        previous_error = error
+        wait(20, MSEC)
+    
+    LeftMotors.stop()
+    RightMotors.stop()
 #endregion Inertial turning & PID
 
 #region User control code
@@ -202,8 +291,8 @@ def user_control():
 
 #region Autonomous code (TBC)
 def autonomous():
-    pass
-#endregion Autonomous period code
+    pre_auton()
+#endregion Autonomous code
 
 # Competition instance
 comp = Competition(user_control, autonomous)
