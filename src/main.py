@@ -15,7 +15,9 @@ RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, False)
 RightBack = Motor(Ports.PORT18, GearSetting.RATIO_18_1, False)
 inertial_21 = Inertial(Ports.PORT21)
 # vex-vision-config:begin
-vision_8 = Vision(Ports.PORT8, 50)
+vision_8__BLUECUBE = Signature(1, -4395, -3623, -4009,6963, 7791, 7377,1.6, 0)
+vision_8__REDCUBE = Signature(2, 9021, 10837, 9929,-1605, -861, -1233,5, 0)
+vision_8 = Vision(Ports.PORT8, 50, vision_8__BLUECUBE, vision_8__REDCUBE)
 # vex-vision-config:end
 intake = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
 launcher = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
@@ -101,7 +103,7 @@ rc_auto_loop_thread_controller_1 = Thread(rc_auto_loop_function_controller_1)
 # ------------------------------------------
 # 
 # 	Project:      99719T V5 Robot
-#	Authors:       Arav Jain & Aarav Chourasia
+#	Authors:      Arav Jain & Aarav Chourasia
 #	Created:      10/28/2025
 #	Description:  Robot code of team Vector!
 # 
@@ -130,8 +132,8 @@ LeftMotors.set_velocity(100, PERCENT)
 RightMotors.set_velocity(100, PERCENT)
 
 # Initialize pistons retracted
-piston_blocker.set(False)
-piston_pusher.set(False)
+piston_wall.set(False)
+piston_loader.set(False)
 #endregion Robot component initialization
 
 #region Color detection functions
@@ -139,7 +141,7 @@ def has_blue():
     global cube_color
     brain.screen.clear_row(1)
     brain.screen.set_cursor(1, 1)
-    vex_vision = vision_4.take_snapshot(vision_4__BLUECUBE)
+    vex_vision = vision_8.take_snapshot(vision_8__BLUECUBE)
     if vex_vision and len(vex_vision) > 0:
         brain.screen.print("Blue Cube")
         cube_color = "Blue"
@@ -153,7 +155,7 @@ def has_red():
     global cube_color
     brain.screen.clear_row(1)
     brain.screen.set_cursor(1, 1)
-    vex_vision = vision_4.take_snapshot(vision_4__REDCUBE)
+    vex_vision = vision_8.take_snapshot(vision_8__REDCUBE)
     if vex_vision and len(vex_vision) > 0:
         brain.screen.print("Red Cube")
         cube_color = "Red"
