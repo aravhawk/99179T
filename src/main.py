@@ -123,6 +123,22 @@ RightMotors = MotorGroup(RightFront, RightMiddle, RightBack)
 AllMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack, RightFront, RightMiddle, RightBack)
 #endregion Motor groups for easy control
 
+#region Basic drive functions
+def drive_straight(speed, time):
+    LeftMotors.spin(FORWARD, speed, PERCENT)
+    RightMotors.spin(FORWARD, speed, PERCENT)
+    wait(time, MSEC)
+    LeftMotors.stop()
+    RightMotors.stop()
+
+def drive_reverse(speed, time):
+    LeftMotors.spin(REVERSE, speed, PERCENT)
+    RightMotors.spin(REVERSE, speed, PERCENT)
+    wait(time, MSEC)
+    LeftMotors.stop()
+    RightMotors.stop()
+#endregion Basic drive functions
+
 #region Robot component initialization
 LeftMotors.set_stopping(BRAKE)
 RightMotors.set_stopping(BRAKE)
@@ -295,6 +311,11 @@ def user_control():
 def autonomous():
     pre_auton()
 #endregion Autonomous code
+
+#region Skills autonomous code (TBC)
+def skills_auton():
+    pre_auton()
+#endregion Skills autonomous code
 
 # Competition instance
 comp = Competition(user_control, autonomous)
