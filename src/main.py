@@ -199,7 +199,7 @@ def pre_auton():
     
     inertial_21.calibrate()
     while inertial_21.is_calibrating():
-        wait(50, MSEC)
+        wait(300, MSEC)
     
     brain.screen.clear_screen()
     brain.screen.set_cursor(1, 1)
@@ -210,9 +210,9 @@ def pre_auton():
 #region Inertial turning & PID
 def inertial_turn(target_heading, timeout_ms=3000):
     # PID constants (tune these!)
-    Kp = 0.51
-    Ki = 0.00039
-    Kd = 0.3
+    Kp = 0
+    Ki = 0.
+    Kd = 0
     
     tolerance = 2
     settling_tolerance = 5
