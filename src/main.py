@@ -19,10 +19,11 @@ vision_8__BLUECUBE = Signature(1, -4395, -3623, -4009,6963, 7791, 7377,1.6, 0)
 vision_8__REDCUBE = Signature(2, 9021, 10837, 9929,-1605, -861, -1233,5, 0)
 vision_8 = Vision(Ports.PORT8, 50, vision_8__BLUECUBE, vision_8__REDCUBE)
 # vex-vision-config:end
-intake = Motor(Ports.PORT7, GearSetting.RATIO_18_1, False)
-launcher = Motor(Ports.PORT19, GearSetting.RATIO_18_1, False)
+launcher = Motor(Ports.PORT7, GearSetting.RATIO_6_1, False)
+intake = Motor(Ports.PORT19, GearSetting.RATIO_6_1, False)
 piston_wall = DigitalOut(brain.three_wire_port.e)
-piston_loader = DigitalOut(brain.three_wire_port.h)
+piston_mid = DigitalOut(brain.three_wire_port.h)
+piston_descore = DigitalOut(brain.three_wire_port.c)
 controller_1 = Controller(PRIMARY)
 
 
@@ -144,12 +145,13 @@ LeftMotors.set_stopping(BRAKE)
 RightMotors.set_stopping(BRAKE)
 LeftMotors.set_max_torque(100, PERCENT)
 RightMotors.set_max_torque(100, PERCENT)
-LeftMotors.set_velocity(100, PERCENT)
-RightMotors.set_velocity(100, PERCENT)
+intake.set_velocity(100, PERCENT)
+launcher.set_velocity(100, PERCENT)
 
 # Initialize pistons retracted
 piston_wall.set(False)
-piston_loader.set(False)
+piston_mid.set(False)
+piston_descore.set(False)
 #endregion Robot component initialization
 
 #region Color detection functions
@@ -281,30 +283,35 @@ def inertial_turn(target_heading, timeout_ms=3000):
     RightMotors.stop()
 #endregion Inertial turning & PID
 
-#region User control code
-def user_control():
+#region Driver control code
+def driver_control():
+    piston_wall.set(False)
     while True:
         # Tank drive: left stick Y (Axis3), right stick Y (Axis2)
-        left_power = controller_1.axis3.position()
-        right_power = controller_1.axis2.position()
-        
-        LeftMotors.spin(FORWARD, left_power, PERCENT)
-        RightMotors.spin(FORWARD, right_power, PERCENT)
+        left_power = controller_1.axis2.position()
+        right_power = controller_1.axis3.position()
 
+        LeftMotors.spin(FORWARD, -left_power, PERCENT)
+        RightMotors.spin(FORWARD, -right_power, PERCENT)
+    
         # Pistons: Up/X extend (true), Down/Y retract (false)
         if controller_1.buttonUp.pressing():
-            piston_wall.set(True)
+            piston_wall.set(False)
 
         if controller_1.buttonX.pressing():
-            piston_loader.set(True)
+            piston_mid.set(True)
 
         if controller_1.buttonDown.pressing():
-            piston_wall.set(False)
+            piston_wall.set(True)
         
         if controller_1.buttonY.pressing():
-            piston_loader.set(False)
-
-        wait(20, MSEC)
+            piston_mid.set(False)
+        
+        if controller_1.buttonRight.pressing():
+            piston_descore.set(True)
+        
+        if controller_1.buttonLeft.pressing():
+            piston_descore.set(False)
 #endregion User control code
 
 #region Autonomous code (TBC)
@@ -318,4 +325,4 @@ def skills_auton():
 #endregion Skills autonomous code
 
 # Competition instance
-comp = Competition(user_control, autonomous)
+competition = Competition(driver_control, autonomous)
