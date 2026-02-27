@@ -209,6 +209,19 @@ def pre_auton():
 #endregion Pre-autonomous setup
 
 #region Inertial turning & PID
+# Tracker for relative-turn API: absolute heading the robot is considered to face
+turn_target_heading = 0.0
+
+
+def _wrap_heading(angle):
+    """Wrap angle to [0, 360) degrees."""
+    while angle >= 360:
+        angle -= 360
+    while angle < 0:
+        angle += 360
+    return angle
+
+
 def inertial_turn(target_heading, timeout_ms=3000):
     Kp = 0.25
     Ki = 0.0005
@@ -281,6 +294,22 @@ def inertial_turn(target_heading, timeout_ms=3000):
 
     LeftMotors.stop()
     RightMotors.stop()
+
+
+def reset_turn_tracker():
+    """Resync the heading tracker with the inertial sensor. Call after set_heading()."""
+    global turn_target_heading
+    turn_target_heading = inertial_21.heading(DEGREES)
+    turn_target_heading = _wrap_heading(turn_target_heading)
+
+
+def inertial_turn_relative(delta_heading, timeout_ms=3000):
+    """Turn by a relative delta (e.g., 90 for right 90, -45 for left 45). PID uses absolute targets internally."""
+    global turn_target_heading
+    turn_target_heading = _wrap_heading(turn_target_heading + delta_heading)
+    inertial_turn(turn_target_heading, timeout_ms)
+    turn_target_heading = inertial_21.heading(DEGREES)
+    turn_target_heading = _wrap_heading(turn_target_heading)
 #endregion Inertial turning & PID
 
 #region Driver control code
@@ -316,17 +345,18 @@ def driver_control():
         wait(20, MSEC)
 #endregion User control code
 
-#region Autonomous code (TBC)
+#region Autonomous code
 def autonomous():
     pre_auton()
     inertial_21.set_heading(0, DEGREES)
-    inertial_turn(90, timeout_ms=5000)
+    reset_turn_tracker()
+    inertial_turn_relative(90, timeout_ms=5000)
 #endregion Autonomous code
 
 #region Skills autonomous code (TBC)
 def skills_auton():
     pre_auton()
-    inertial_21.set_heading(0, DEGREES)
+    autonomous()
 #endregion Skills autonomous code
 
 # Competition instance
