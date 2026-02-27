@@ -5,11 +5,11 @@ from vex import *
 brain = Brain()
 
 # Robot configuration code
-LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
-LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
+LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, True)
+LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, True)
 LeftBack = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
-RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
-RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, False)
+RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, True)
+RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
 RightBack = Motor(Ports.PORT18, GearSetting.RATIO_18_1, False)
 inertial_21 = Inertial(Ports.PORT21)
 
@@ -27,10 +27,10 @@ TURN_KD = 0.1
 AUTO_TUNE_TARGET_HEADING = 90
 AUTO_TUNE_MAX_ITERS = 20
 AUTO_TUNE_TRIALS = 2
-AUTO_TUNE_TIMEOUT_MS = 2500
+AUTO_TUNE_TIMEOUT_MS = 3000
 AUTO_TUNE_TOLERANCE = 2
 AUTO_TUNE_SETTLE_TOLERANCE = 5
-AUTO_TUNE_SETTLE_TIME_MS = 400
+AUTO_TUNE_SETTLE_TIME_MS = 500
 AUTO_TUNE_MAX_SPEED = 55
 AUTO_TUNE_MIN_SPEED = 6
 
@@ -46,9 +46,18 @@ RightMotors.set_velocity(100, PERCENT)
 
 
 def calibrate_inertial():
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Calibrating inertial...")
+
     inertial_21.calibrate()
     while inertial_21.is_calibrating():
-        wait(100, MSEC)
+        wait(300, MSEC)
+
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Calibration complete!")
+    wait(500, MSEC)
 
 
 def _clamp(value, min_value, max_value):
@@ -224,6 +233,12 @@ def auto_tune_inertial_pid(
         min_speed
     )
 
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Tuning... iter 0/%d" % max_iters)
+    brain.screen.set_cursor(2, 1)
+    brain.screen.print("Cost: %.1f" % best_err)
+
     iteration = 0
     while sum(dp) > 0.001 and iteration < max_iters:
         for i in range(3):
@@ -274,8 +289,23 @@ def auto_tune_inertial_pid(
                 dp[i] *= 0.9
 
         iteration += 1
+        brain.screen.clear_screen()
+        brain.screen.set_cursor(1, 1)
+        brain.screen.print("Tuning... iter %d/%d" % (iteration, max_iters))
+        brain.screen.set_cursor(2, 1)
+        brain.screen.print("Cost: %.1f" % best_err)
+        brain.screen.set_cursor(3, 1)
+        brain.screen.print("P=%.3f I=%.4f D=%.3f" % (p[0], p[1], p[2]))
 
     TURN_KP, TURN_KI, TURN_KD = p[0], p[1], p[2]
+
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Tuning complete!")
+    brain.screen.set_cursor(2, 1)
+    brain.screen.print("Kp=%.4f Ki=%.5f" % (TURN_KP, TURN_KI))
+    brain.screen.set_cursor(3, 1)
+    brain.screen.print("Kd=%.4f Cost=%.1f" % (TURN_KD, best_err))
 
     print("Tuned PID -> Kp=%.4f Ki=%.5f Kd=%.4f" % (TURN_KP, TURN_KI, TURN_KD))
     return (TURN_KP, TURN_KI, TURN_KD)
