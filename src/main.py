@@ -212,9 +212,9 @@ def pre_auton():
 #region Inertial turning & PID
 def inertial_turn(target_heading, timeout_ms=3000):
     # PID constants (tune these!)
-    Kp = 0
-    Ki = 0.
-    Kd = 0
+    Kp = 0.25
+    Ki = 0.0005
+    Kd = 0.1
     
     tolerance = 2
     settling_tolerance = 5

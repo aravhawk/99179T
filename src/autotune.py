@@ -24,15 +24,33 @@ TURN_KP = 0.5
 TURN_KI = 0.0
 TURN_KD = 0.1
 
-AUTO_TUNE_TARGET_HEADING = 90
-AUTO_TUNE_MAX_ITERS = 20
-AUTO_TUNE_TRIALS = 2
-AUTO_TUNE_TIMEOUT_MS = 3000
-AUTO_TUNE_TOLERANCE = 2
-AUTO_TUNE_SETTLE_TOLERANCE = 5
-AUTO_TUNE_SETTLE_TIME_MS = 500
-AUTO_TUNE_MAX_SPEED = 55
-AUTO_TUNE_MIN_SPEED = 6
+# === PID Autotune Config ===
+# Target heading (deg) to turn to for autotune test
+AUTO_TUNE_TARGET_HEADING = 90        # Typical: 45, 90, or 180
+
+# Maximum autotune algorithm iterations (higher = more accurate but slower)
+AUTO_TUNE_MAX_ITERS = 50             # Recommended: 10-30
+
+# Number of test runs per parameter change
+AUTO_TUNE_TRIALS = 5                 # More = smoother, less noise, slower
+
+# Max milliseconds allowed for a single turn trial (safety timeout)
+AUTO_TUNE_TIMEOUT_MS = 5000          # 2-5s typical depending on robot
+
+# Acceptable final error (deg) to consider trial successful
+AUTO_TUNE_TOLERANCE = 1              # 1-3 recommended
+
+# Window of "close enough" error for settling (deg)
+AUTO_TUNE_SETTLE_TOLERANCE = 2       # Usually ~2x TOLERANCE
+
+# How long (ms) robot must remain in settle window to call trial stable
+AUTO_TUNE_SETTLE_TIME_MS = 500       # 250-700ms typical
+
+# Max motor command during PID turning (percent)
+AUTO_TUNE_MAX_SPEED = 40             # Lower = gentler/safer, but may not turn fast enough
+
+# Min motor command (prevents stalling near goal)
+AUTO_TUNE_MIN_SPEED = 4              # >0 helps unstick movement if needed
 
 LeftMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack)
 RightMotors = MotorGroup(RightFront, RightMiddle, RightBack)
@@ -130,7 +148,7 @@ def _turn_for_tune(
         if abs(motor_speed) < min_speed and abs(error) > tolerance:
             motor_speed = min_speed if motor_speed >= 0 else -min_speed
 
-        LeftMotors.spin(FORWARD, motor_speed, PERCENT)
+        LeftMotors.spin(FORWARD, -motor_speed, PERCENT)
         RightMotors.spin(FORWARD, -motor_speed, PERCENT)
 
         if abs(error) <= settling_tolerance:
@@ -175,10 +193,8 @@ def _evaluate_pid_set(
     for trial in range(trials):
         inertial_21.set_heading(0, DEGREES)
         wait(80, MSEC)
-        if trial % 2 == 0:
-            heading = target_heading
-        else:
-            heading = (360 - target_heading) % 360
+        # Tune only one turning direction (no alternating reverse heading trials).
+        heading = target_heading
         metrics = _turn_for_tune(
             heading,
             Kp,
