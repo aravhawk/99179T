@@ -148,8 +148,8 @@ def _turn_for_tune(
         if abs(motor_speed) < min_speed and abs(error) > tolerance:
             motor_speed = min_speed if motor_speed >= 0 else -min_speed
 
-        LeftMotors.spin(FORWARD, -motor_speed, PERCENT)
-        RightMotors.spin(FORWARD, -motor_speed, PERCENT)
+        LeftMotors.spin(FORWARD, motor_speed, PERCENT)
+        RightMotors.spin(FORWARD, motor_speed, PERCENT)
 
         if abs(error) <= settling_tolerance:
             if brain.timer.time(MSEC) - settled_start >= settling_time:

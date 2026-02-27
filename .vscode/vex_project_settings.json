@@ -9,10 +9,10 @@
 		"creationDate": "10/28/2025, 4:27:10 PM",
 		"platform": "V5",
 		"language": "python",
-		"slot": 6,
+		"slot": 4,
 		"sdkVersion": "V5_1_0_1_25",
 		"python": {
-			"main": "src/main.py"
+			"main": "src/autotune.py"
 		}
 	}
 }

@@ -121,7 +121,6 @@ DEBUG_MODE = True
 #region Motor groups for easy control
 LeftMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack)
 RightMotors = MotorGroup(RightFront, RightMiddle, RightBack)
-AllMotors = MotorGroup(LeftFront, LeftMiddle, LeftBack, RightFront, RightMiddle, RightBack)
 #endregion Motor groups for easy control
 
 #region Basic drive functions
@@ -211,20 +210,21 @@ def pre_auton():
 
 #region Inertial turning & PID
 def inertial_turn(target_heading, timeout_ms=3000):
-    # PID constants (tune these!)
     Kp = 0.25
     Ki = 0.0005
     Kd = 0.1
-    
+
     tolerance = 2
     settling_tolerance = 5
     settling_time = 500
-    
+    max_speed = 40
+    min_speed = 4
+
     integral = 0
     previous_error = 0
     settled_start = brain.timer.time(MSEC)
     start_time = brain.timer.time(MSEC)
-    
+
     while True:
         if brain.timer.time(MSEC) - start_time > timeout_ms:
             if DEBUG_MODE:
@@ -232,34 +232,35 @@ def inertial_turn(target_heading, timeout_ms=3000):
                 brain.screen.set_cursor(1, 1)
                 brain.screen.print("Turn timed out!")
             break
-        
+
         actual_heading = inertial_21.heading(DEGREES)
         error = target_heading - actual_heading
-        
-        # Normalize to -180 to 180
+
         if error > 180:
             error -= 360
         elif error < -180:
             error += 360
-        
+
         if abs(error) <= tolerance:
             break
-        
-        # PID calculation
+
         p_term = Kp * error
-        
+
         integral += error
         integral = max(min(integral, 100), -100)
         i_term = Ki * integral
-        
+
         derivative = error - previous_error
         d_term = Kd * derivative
-        
+
         motor_speed = p_term + i_term + d_term
-        
+        motor_speed = max(min(motor_speed, max_speed), -max_speed)
+        if abs(motor_speed) < min_speed and abs(error) > tolerance:
+            motor_speed = min_speed if motor_speed >= 0 else -min_speed
+
         LeftMotors.spin(FORWARD, motor_speed, PERCENT)
-        RightMotors.spin(FORWARD, -motor_speed, PERCENT)
-        
+        RightMotors.spin(FORWARD, motor_speed, PERCENT)
+
         if DEBUG_MODE:
             brain.screen.clear_screen()
             brain.screen.set_cursor(1, 1)
@@ -268,17 +269,16 @@ def inertial_turn(target_heading, timeout_ms=3000):
             brain.screen.print("Heading: %.2f" % actual_heading)
             brain.screen.set_cursor(3, 1)
             brain.screen.print("Motor Speed: %.2f" % motor_speed)
-        
-        # Settling check
+
         if abs(error) <= settling_tolerance:
             if brain.timer.time(MSEC) - settled_start >= settling_time:
                 break
         else:
             settled_start = brain.timer.time(MSEC)
-        
+
         previous_error = error
         wait(20, MSEC)
-    
+
     LeftMotors.stop()
     RightMotors.stop()
 #endregion Inertial turning & PID
@@ -319,11 +319,14 @@ def driver_control():
 #region Autonomous code (TBC)
 def autonomous():
     pre_auton()
+    inertial_21.set_heading(0, DEGREES)
+    inertial_turn(90, timeout_ms=5000)
 #endregion Autonomous code
 
 #region Skills autonomous code (TBC)
 def skills_auton():
     pre_auton()
+    inertial_21.set_heading(0, DEGREES)
 #endregion Skills autonomous code
 
 # Competition instance
