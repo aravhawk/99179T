@@ -7,11 +7,11 @@ import math
 brain=Brain()
 
 # Robot configuration code
-LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
-LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, False)
+LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, True)
+LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, True)
 LeftBack = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
-RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
-RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, False)
+RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, True)
+RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
 RightBack = Motor(Ports.PORT18, GearSetting.RATIO_18_1, False)
 inertial_21 = Inertial(Ports.PORT21)
 # vex-vision-config:begin
@@ -292,7 +292,7 @@ def driver_control():
         right_power = controller_1.axis3.position()
 
         LeftMotors.spin(FORWARD, -left_power, PERCENT)
-        RightMotors.spin(FORWARD, -right_power, PERCENT)
+        RightMotors.spin(FORWARD, right_power, PERCENT)
     
         # Pistons: Up/X extend (true), Down/Y retract (false)
         if controller_1.buttonUp.pressing():
@@ -312,6 +312,8 @@ def driver_control():
         
         if controller_1.buttonLeft.pressing():
             piston_descore.set(False)
+
+        wait(20, MSEC)
 #endregion User control code
 
 #region Autonomous code (TBC)
