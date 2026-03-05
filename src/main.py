@@ -7,20 +7,15 @@ import math
 brain=Brain()
 
 # Robot configuration code
-LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, True)
-LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, True)
-LeftBack = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
-RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, True)
-RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
-RightBack = Motor(Ports.PORT18, GearSetting.RATIO_18_1, False)
+LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+LeftMiddle = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
+LeftBack = Motor(Ports.PORT7, GearSetting.RATIO_18_1, True)
+RightFront = Motor(Ports.PORT13, GearSetting.RATIO_18_1, True)
+RightMiddle = Motor(Ports.PORT12, GearSetting.RATIO_18_1, False)
+RightBack = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
 inertial_21 = Inertial(Ports.PORT21)
-# vex-vision-config:begin
-vision_8__BLUECUBE = Signature(1, -4395, -3623, -4009,6963, 7791, 7377,1.6, 0)
-vision_8__REDCUBE = Signature(2, 9021, 10837, 9929,-1605, -861, -1233,5, 0)
-vision_8 = Vision(Ports.PORT8, 50, vision_8__BLUECUBE, vision_8__REDCUBE)
-# vex-vision-config:end
-launcher = Motor(Ports.PORT7, GearSetting.RATIO_6_1, False)
-intake = Motor(Ports.PORT19, GearSetting.RATIO_6_1, False)
+launcher = Motor(Ports.PORT18, GearSetting.RATIO_6_1, False)
+intake = Motor(Ports.PORT10, GearSetting.RATIO_6_1, False)
 piston_wall = DigitalOut(brain.three_wire_port.e)
 piston_mid = DigitalOut(brain.three_wire_port.h)
 piston_descore = DigitalOut(brain.three_wire_port.c)
@@ -153,44 +148,6 @@ piston_mid.set(False)
 piston_descore.set(False)
 #endregion Robot component initialization
 
-#region Color detection functions
-def has_blue():
-    global cube_color
-    brain.screen.clear_row(1)
-    brain.screen.set_cursor(1, 1)
-    vex_vision = vision_8.take_snapshot(vision_8__BLUECUBE)
-    if vex_vision and len(vex_vision) > 0:
-        brain.screen.print("Blue Cube")
-        cube_color = "Blue"
-        wait(400, MSEC)
-    else:
-        brain.screen.print("No Object found")
-        cube_color = None
-    return cube_color
-
-def has_red():
-    global cube_color
-    brain.screen.clear_row(1)
-    brain.screen.set_cursor(1, 1)
-    vex_vision = vision_8.take_snapshot(vision_8__REDCUBE)
-    if vex_vision and len(vex_vision) > 0:
-        brain.screen.print("Red Cube")
-        cube_color = "Red"
-        wait(400, MSEC)
-    else:
-        brain.screen.print("No Cube found")
-        cube_color = None
-    return cube_color
-
-def cube_color():
-    if has_blue():
-        return "Blue"
-    elif has_red():
-        return "Red"
-    else:
-        return None
-#endregion Color detection functions
-
 #region Pre-autonomous setup
 def pre_auton():
     """Call this before autonomous to calibrate sensors."""
@@ -316,26 +273,28 @@ def inertial_turn_relative(delta_heading, timeout_ms=3000):
 def driver_control():
     piston_wall.set(False)
     while True:
-        # Tank drive: left stick Y (Axis3), right stick Y (Axis2)
-        left_power = controller_1.axis2.position()
-        right_power = controller_1.axis3.position()
-
-        LeftMotors.spin(FORWARD, -left_power, PERCENT)
+        throttle = controller_1.axis3.position()
+        turn = -controller_1.axis1.position()
+        
+        left_power = throttle + turn
+        right_power = throttle - turn
+        
+        LeftMotors.spin(FORWARD, left_power, PERCENT)
         RightMotors.spin(FORWARD, right_power, PERCENT)
-    
+
         # Pistons: Up/X extend (true), Down/Y retract (false)
         if controller_1.buttonUp.pressing():
-            piston_wall.set(False)
-
-        if controller_1.buttonX.pressing():
-            piston_mid.set(True)
+            piston_mid.set(False)
 
         if controller_1.buttonDown.pressing():
+            piston_mid.set(True)
+
+        if controller_1.buttonX.pressing():
             piston_wall.set(True)
         
         if controller_1.buttonY.pressing():
-            piston_mid.set(False)
-        
+            piston_wall.set(False)
+
         if controller_1.buttonRight.pressing():
             piston_descore.set(True)
         
