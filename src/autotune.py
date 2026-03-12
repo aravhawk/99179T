@@ -5,12 +5,12 @@ from vex import *
 brain = Brain()
 
 # Robot configuration code
-LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, True)
-LeftMiddle = Motor(Ports.PORT2, GearSetting.RATIO_18_1, True)
-LeftBack = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
-RightFront = Motor(Ports.PORT11, GearSetting.RATIO_18_1, True)
-RightMiddle = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
-RightBack = Motor(Ports.PORT18, GearSetting.RATIO_18_1, False)
+LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+LeftMiddle = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
+LeftBack = Motor(Ports.PORT7, GearSetting.RATIO_18_1, True)
+RightFront = Motor(Ports.PORT13, GearSetting.RATIO_18_1, True)
+RightMiddle = Motor(Ports.PORT12, GearSetting.RATIO_18_1, False)
+RightBack = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
 inertial_21 = Inertial(Ports.PORT21)
 
 # wait for inertial sensor to fully initialize
