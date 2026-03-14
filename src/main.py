@@ -304,35 +304,32 @@ def driver_control():
 
 #region Autonomous code
 def autonomous():
+    # INITIALIZATION CONFIG - DO NOT MODIFY
     inertial_21.set_heading(0, DEGREES)
     wait(100, MSEC)
+
+    # 1st loader to long goal
+    piston_descore.set(True)
+    drive_straight(70, 1150)
+    wait(500, MSEC)
+    inertial_turn(-90)
+    piston_mid.set(True)
+    intake.set_velocity(100, PERCENT)
     intake.spin(FORWARD)
-    drive_straight(70, 1500)
-    """
-    inertial_turn_relative(-25, 2500)
-    wait(1000, MSEC)
-    intake.stop()
-
-    drive_reverse(70, 2000)
-    inertial_turn_relative(90, 2500)
-    drive_straight(70, 2000)
-    inertial_turn_relative(90, 2500)
-    drive_reverse(70, 2000)
-
-    launcher.spin(FORWARD)
-    wait(5000, MSEC)
+    wait(500, MSEC)
+    drive_straight(70, 800)
+    wait(2500, MSEC)
+    drive_reverse(60, 400)
+    piston_mid.set(False)
+    drive_reverse(60, 400)
+    inertial_turn(-90, 700)
+    drive_reverse(80, 400)
+    intake.set_velocity(70, PERCENT)
+    launcher.set_velocity(70, PERCENT)
+    launcher.spin(REVERSE)
+    wait(3500, MSEC)
     launcher.stop()
-
-    drive_straight(70, 3500)
-    intake.spin(FORWARD)
-    wait(5000, MSEC)
     intake.stop()
-
-    drive_reverse(70, 3500)
-    launcher.spin(FORWARD)
-    wait(5000, MSEC)
-    launcher.stop()
-    """
 #endregion
 
 #region Skills autonomous code
@@ -341,7 +338,8 @@ def skills_auton():
 #endregion
 
 # Competition instance
-competition = Competition(driver_control, autonomous)
+#competition = Competition(driver_control, autonomous)
 
 # Run calibration once on startup while robot is still
 pre_auton()
+autonomous()
