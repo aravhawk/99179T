@@ -8,7 +8,7 @@ LeftFront = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
 LeftMiddle = Motor(Ports.PORT4, GearSetting.RATIO_18_1, False)
 LeftBack = Motor(Ports.PORT7, GearSetting.RATIO_18_1, True)
 RightFront = Motor(Ports.PORT13, GearSetting.RATIO_18_1, True)
-RightMiddle = Motor(Ports.PORT12, GearSetting.RATIO_18_1, False)
+RightMiddle = Motor(Ports.PORT20, GearSetting.RATIO_18_1, False)
 RightBack = Motor(Ports.PORT14, GearSetting.RATIO_18_1, True)
 
 inertial_21 = Inertial(Ports.PORT21)
